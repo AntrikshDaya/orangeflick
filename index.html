@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrangeFlick — Find Your Next Watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --O:#FF4D00;--O2:#FF6B2B;--W:#FFFFFF;
+  --K:#0A0A0A;--K2:#111;--K3:#181818;--K4:#222;
+  --MID:#777;--DIM:#444;--BR:rgba(255,255,255,.07);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Barlow',sans-serif;background:var(--K);color:var(--W);overflow-x:hidden;cursor:none}
+#cur{position:fixed;width:8px;height:8px;background:var(--O);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#curR{position:fixed;width:28px;height:28px;border:1px solid rgba(255,77,0,.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%)}
+#grain{position:fixed;inset:-100%;width:300%;height:300%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");pointer-events:none;z-index:8000;opacity:.25;animation:gr 7s steps(9) infinite}
+@keyframes gr{0%,100%{transform:translate(0,0)}15%{transform:translate(-2%,-2%)}30%{transform:translate(2%,1%)}45%{transform:translate(-1%,3%)}60%{transform:translate(3%,-1%)}75%{transform:translate(-2%,2%)}90%{transform:translate(1%,-2%)}}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:600;display:flex;align-items:center;justify-content:space-between;padding:1.1rem 2.5rem;background:linear-gradient(to bottom,rgba(10,10,10,.95),transparent);animation:navIn .6s ease both}
+@keyframes navIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.nlogo{display:flex;align-items:center;text-decoration:none;cursor:none}
+.nright{display:flex;align-items:center;gap:.65rem}
+.nbtn{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:.42rem 1rem;border-radius:3px;border:1px solid var(--BR);background:transparent;color:rgba(255,255,255,.6);cursor:none;transition:all .15s}
+.nbtn:hover{border-color:rgba(255,255,255,.25);color:var(--W)}
+.nbtn.solid{background:var(--O);border-color:var(--O);color:var(--W)}
+.nbtn.solid:hover{background:var(--O2)}
+
+/* ═══ PAGE SYSTEM ═══ */
+.page{display:none;min-height:100vh}
+.page.active{display:block}
+
+/* ═══════════════════════════
+   HOME PAGE
+═══════════════════════════ */
+#home-page{}
+
+/* Hero mood section */
+.home-hero{
+  position:relative;min-height:100vh;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  padding:8rem 2rem 4rem;text-align:center;overflow:hidden;
+}
+
+/* Floating posters background */
+.posters-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.poster-float{
+  position:absolute;
+  border-radius:6px;
+  overflow:hidden;
+  will-change:transform;
+  box-shadow:0 12px 40px rgba(0,0,0,.7);
+  animation:float-drift var(--dur) ease-in-out infinite;
+  animation-delay:var(--delay);
+}
+.poster-float img{width:100%;height:100%;object-fit:cover;display:block}
+
+@keyframes float-drift{
+  0%  {transform:translateY(0px)    rotate(var(--r))}
+  25% {transform:translateY(var(--d1)) rotate(calc(var(--r) + 1.5deg))}
+  50% {transform:translateY(var(--d2)) rotate(calc(var(--r) - 1deg))}
+  75% {transform:translateY(var(--d1)) rotate(calc(var(--r) + .5deg))}
+  100%{transform:translateY(0px)    rotate(var(--r))}
+}
+
+
+.home-hero::after{content:'';position:absolute;bottom:0;left:0;right:0;height:50%;background:linear-gradient(to top,var(--K) 0%,transparent 100%);z-index:1;pointer-events:none}
+.home-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:200px;background:linear-gradient(to bottom,rgba(10,10,10,.6) 0%,transparent 100%);z-index:1;pointer-events:none}
+
+.home-content{position:relative;z-index:10;max-width:900px;width:100%}
+
+.h-kicker{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-bottom:1.25rem;opacity:0;animation:up .6s .2s ease forwards}
+.h-kicker-dot{width:7px;height:7px;border-radius:50%;background:var(--O);flex-shrink:0}
+.h-kicker-text{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--O)}
+
+.h-title{font-family:'Barlow Condensed',sans-serif;font-size:clamp(3.5rem,9vw,8rem);font-weight:900;text-transform:uppercase;line-height:.92;letter-spacing:-.02em;color:var(--W);margin-bottom:1.5rem;opacity:0;animation:up .7s .3s ease forwards}
+.h-title .acc{color:var(--O);display:block}
+
+/* Mood input */
+.mood-input-wrap{position:relative;max-width:680px;margin:0 auto 1rem;opacity:0;animation:up .8s .45s ease forwards}
+.mood-field{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:50px;padding:.9rem 6rem .9rem 1.75rem;font-family:'Barlow Condensed',sans-serif;font-size:1.1rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--W);outline:none;caret-color:var(--O);transition:border-color .2s,background .2s}
+.mood-field::placeholder{color:rgba(255,255,255,.25);text-transform:uppercase}
+.mood-field:focus{border-color:rgba(255,77,0,.5);background:rgba(255,255,255,.08)}
+.mood-submit{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--W);background:var(--O);border:none;border-radius:50px;padding:.55rem 1.2rem;cursor:none;transition:background .15s}
+.mood-submit:hover{background:var(--O2)}
+
+/* Mood pills */
+.mood-pills{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center;max-width:700px;margin:0 auto;opacity:0;animation:up .8s .6s ease forwards}
+.pill{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5);background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:50px;padding:.35rem .9rem;cursor:none;transition:all .15s}
+.pill:hover{color:var(--O);border-color:rgba(255,77,0,.5);background:rgba(255,77,0,.08)}
+
+@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* TODAY'S PICK section — home page bottom */
+.todays-pick{position:relative;height:100vh;overflow:hidden;display:flex;align-items:flex-end}
+.tp-bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0;transition:opacity 1s ease}
+.tp-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,1) 0%,rgba(10,10,10,.7) 40%,rgba(10,10,10,.2) 80%,transparent 100%)}
+.tp-content{position:relative;z-index:2;padding:3rem 2.5rem;max-width:1200px;width:100%}
+.tp-tag{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--O);margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+.tp-tag::before{content:'';width:20px;height:1.5px;background:var(--O)}
+.tp-title{font-family:'Barlow Condensed',sans-serif;font-size:clamp(3rem,8vw,7rem);font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:.9;color:var(--W);margin-bottom:.75rem}
+.tp-title em{color:var(--O);font-style:normal}
+.tp-meta{font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--MID);margin-bottom:1rem}
+.tp-desc{font-family:'Montserrat',sans-serif;font-size:.88rem;font-weight:300;color:rgba(255,255,255,.6);line-height:1.7;max-width:500px;margin-bottom:1.5rem}
+.tp-actions{display:flex;gap:.75rem}
+.btn-o{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--K);background:var(--O);border:none;border-radius:3px;padding:.6rem 1.4rem;cursor:none;transition:background .15s;display:flex;align-items:center;gap:.4rem}
+.btn-o:hover{background:var(--O2)}
+.btn-ghost-sm{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--W);background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:3px;padding:.6rem 1.4rem;cursor:none;transition:all .15s}
+.btn-ghost-sm:hover{border-color:rgba(255,255,255,.4)}
+
+/* ═══════════════════════════
+   RESULTS PAGE
+═══════════════════════════ */
+#results-page{}
+
+/* Hero Carousel */
+.carousel-section{position:relative;height:100vh;overflow:hidden}
+.carousel-slide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;background-size:cover;background-position:center top}
+.carousel-slide.active{opacity:1}
+.carousel-slide::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,1) 0%,rgba(10,10,10,.8) 35%,rgba(10,10,10,.3) 70%,rgba(10,10,10,.1) 100%)}
+.carousel-slide::before{content:'';position:absolute;inset:0;background:linear-gradient(to right,rgba(10,10,10,.8) 0%,transparent 60%)}
+
+.carousel-content{position:absolute;bottom:0;left:0;right:0;z-index:10;padding:3rem 2.5rem;max-width:1200px}
+.cs-tag{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--O);margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+.cs-tag::before{content:'';width:16px;height:1.5px;background:var(--O)}
+.cs-num{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:700;letter-spacing:.15em;color:var(--MID);margin-bottom:.5rem}
+.cs-title{font-family:'Barlow Condensed',sans-serif;font-size:clamp(3rem,7vw,6.5rem);font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:.9;color:var(--W);margin-bottom:.5rem}
+.cs-title em{color:var(--O);font-style:normal}
+.cs-meta{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--MID);margin-bottom:.75rem}
+.cs-reason{font-family:'Montserrat',sans-serif;font-size:.82rem;font-weight:300;color:rgba(255,255,255,.65);line-height:1.7;max-width:480px;margin-bottom:1.25rem}
+.cs-actions{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+
+/* Carousel nav */
+.carousel-nav{position:absolute;bottom:3rem;right:2.5rem;z-index:20;display:flex;align-items:center;gap:.5rem}
+.cn-dot{width:24px;height:3px;background:rgba(255,255,255,.2);border-radius:2px;cursor:none;transition:all .3s}
+.cn-dot.active{width:40px;background:var(--O)}
+
+.carousel-arrows{position:absolute;top:50%;right:2rem;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:.5rem}
+.c-arrow{width:40px;height:40px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:none;transition:all .15s}
+.c-arrow:hover{background:var(--O);border-color:var(--O)}
+.c-arrow svg{width:16px;height:16px}
+
+/* Catalogue section */
+.catalogue{padding:4rem 2.5rem 6rem;max-width:1400px;margin:0 auto}
+.cat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid var(--BR)}
+.cat-title{font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;color:var(--W)}
+.cat-title em{color:var(--O);font-style:normal}
+.cat-count{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--DIM)}
+
+/* Movie grid */
+.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--BR)}
+.movie-tile{position:relative;aspect-ratio:2/3;overflow:hidden;cursor:none;background:var(--K3)}
+.movie-tile img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+.movie-tile:hover img{transform:scale(1.06)}
+.tile-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,10,.95) 0%,rgba(10,10,10,.3) 50%,transparent 100%);opacity:0;transition:opacity .3s}
+.movie-tile:hover .tile-overlay{opacity:1}
+.tile-info{position:absolute;bottom:0;left:0;right:0;padding:.75rem;transform:translateY(8px);opacity:0;transition:all .3s}
+.movie-tile:hover .tile-info{transform:translateY(0);opacity:1}
+.tile-platform{font-family:'Barlow Condensed',sans-serif;font-size:.52rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:var(--O);color:var(--W);padding:.18rem .5rem;border-radius:2px;display:inline-block;margin-bottom:.35rem}
+.tile-title{font-family:'Barlow Condensed',sans-serif;font-size:.82rem;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;color:var(--W);line-height:1;margin-bottom:.2rem}
+.tile-year{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:600;letter-spacing:.06em;color:var(--MID);text-transform:uppercase}
+.tile-no-poster{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--K3)}
+.tile-no-poster span{font-family:'Barlow Condensed',sans-serif;font-size:2.5rem;font-weight:900;color:rgba(255,255,255,.04)}
+
+/* Shimmer loading tiles */
+.tile-shimmer{aspect-ratio:2/3;background:var(--K3);background-image:linear-gradient(90deg,var(--K3) 0%,var(--K4) 50%,var(--K3) 100%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Section divider */
+.section-divider{height:1px;background:var(--BR);margin:3rem 0}
+
+/* Loading state */
+.ld-wrap{padding:6rem 2rem;display:flex;flex-direction:column;align-items:center;gap:1.5rem;text-align:center}
+.ld-big{font-family:'Barlow Condensed',sans-serif;font-size:clamp(2rem,5vw,4rem);font-weight:900;text-transform:uppercase;letter-spacing:-.01em;color:rgba(255,255,255,.06)}
+.ld-bar{width:180px;height:1.5px;background:var(--K4);overflow:hidden;border-radius:2px}
+.ld-fill{height:100%;width:0;background:var(--O);animation:ldfill 2s ease-in-out infinite}
+@keyframes ldfill{0%{width:0;margin-left:0}50%{width:75%;margin-left:0}100%{width:0;margin-left:100%}}
+.ld-label{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--DIM)}
+
+/* ═══════════════════════════
+   DETAIL PAGE
+═══════════════════════════ */
+#detail-page{}
+.detail-hero{position:relative;height:70vh;overflow:hidden}
+.detail-bg{position:absolute;inset:0;background-size:cover;background-position:center top}
+.detail-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,var(--K) 0%,rgba(10,10,10,.5) 60%,rgba(10,10,10,.2) 100%)}
+.detail-hero-content{position:absolute;bottom:0;left:0;right:0;padding:3rem 2.5rem;z-index:2;max-width:1200px}
+.detail-badges{display:flex;gap:.4rem;margin-bottom:.75rem;flex-wrap:wrap}
+.detail-badge{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:.22rem .6rem;border-radius:2px}
+.db-platform{background:var(--O);color:var(--W)}
+.db-type{background:var(--K4);color:var(--MID);border:1px solid var(--BR)}
+.db-lang{background:rgba(255,77,0,.12);color:var(--O2);border:1px solid rgba(255,77,0,.2)}
+.detail-title{font-family:'Barlow Condensed',sans-serif;font-size:clamp(2.5rem,6vw,5.5rem);font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:.92;color:var(--W);margin-bottom:.5rem}
+.detail-title em{color:var(--O);font-style:normal}
+.detail-meta{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--MID);margin-bottom:1.25rem}
+
+.detail-body{padding:3rem 2.5rem;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 340px;gap:3rem}
+.detail-left{}
+.detail-section-label{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--O);margin-bottom:.75rem}
+.detail-overview{font-family:'Montserrat',sans-serif;font-size:.9rem;font-weight:300;color:rgba(255,255,255,.7);line-height:1.75;margin-bottom:2rem}
+.detail-reason-box{background:var(--K2);border:1px solid var(--BR);border-left:3px solid var(--O);border-radius:0 4px 4px 0;padding:1.25rem 1.5rem;margin-bottom:2rem}
+.detail-reason-text{font-family:'Montserrat',sans-serif;font-size:.85rem;font-weight:300;color:rgba(255,255,255,.6);line-height:1.75;font-style:italic}
+
+/* Trailer embed */
+.trailer-wrap{margin-bottom:2rem}
+.trailer-frame{position:relative;padding-bottom:56.25%;height:0;border-radius:4px;overflow:hidden}
+.trailer-frame iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none}
+.no-trailer{background:var(--K3);border:1px solid var(--BR);border-radius:4px;padding:3rem;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--DIM)}
+
+.detail-right{}
+.detail-info-card{background:var(--K2);border:1px solid var(--BR);border-radius:4px;padding:1.5rem;margin-bottom:1.25rem}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--BR)}
+.info-row:last-child{border-bottom:none}
+.info-label{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--DIM)}
+.info-val{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--W)}
+.info-val.rating{color:var(--O)}
+
+.btn-watch-big{display:block;width:100%;font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--W);background:var(--O);border:none;border-radius:3px;padding:.85rem;cursor:none;text-align:center;transition:background .15s;margin-bottom:.65rem}
+.btn-watch-big:hover{background:var(--O2)}
+.btn-share-big{display:block;width:100%;font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--W);background:transparent;border:1px solid rgba(255,255,255,.15);border-radius:3px;padding:.85rem;cursor:none;text-align:center;transition:all .15s}
+.btn-share-big:hover{background:#25D366;border-color:#25D366}
+.btn-back{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--MID);background:transparent;border:none;cursor:none;display:flex;align-items:center;gap:.4rem;padding:0;margin-bottom:1.5rem;transition:color .15s}
+.btn-back:hover{color:var(--W)}
+
+/* Error */
+.err{background:rgba(150,20,20,.1);border:1px solid rgba(200,50,50,.2);border-radius:4px;padding:1.25rem 1.5rem;max-width:600px;margin:3rem auto;font-family:'Montserrat',sans-serif;font-size:.82rem;color:#E87070;line-height:1.65}
+
+/* Footer */
+footer{border-top:1px solid var(--BR);display:flex;align-items:center;justify-content:space-between;padding:1.5rem 2.5rem;flex-wrap:wrap;gap:1rem}
+.fl{font-family:'Barlow Condensed',sans-serif;font-size:.88rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:var(--DIM)}
+.fl span{color:var(--O)}
+.fr{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--DIM)}
+
+@media(max-width:768px){
+  nav{padding:1rem 1.25rem}
+  .home-hero{padding:7rem 1.25rem 3rem}
+  .todays-pick,.carousel-section{height:85vh}
+  .tp-content,.carousel-content{padding:2rem 1.25rem}
+  .catalogue{padding:3rem 1.25rem 5rem}
+  .movie-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .detail-body{grid-template-columns:1fr;gap:2rem}
+  .detail-hero-content{padding:2rem 1.25rem}
+  footer{padding:1.25rem;flex-direction:column;align-items:flex-start}
+  body{cursor:auto}
+  #cur,#curR{display:none}
+}
+</style>
+</head>
+<body>
+<div id="grain"></div>
+<div id="cur"></div>
+<div id="curR"></div>
+
+<nav>
+  <a href="#" class="nlogo" onclick="showPage('home')">
+    <img src="OrangeFlick_Logo.png" alt="OrangeFlick" style="height:56px;width:auto;display:block;mix-blend-mode:screen;filter:brightness(1.1)" />
+  </a>
+  <div class="nright">
+    <button class="nbtn">Sign In</button>
+    <button class="nbtn solid" onclick="showPage('home')">Home</button>
+  </div>
+</nav>
+
+<!-- ══ HOME PAGE ══ -->
+<div id="home-page" class="page active">
+
+  <!-- Mood input hero -->
+  <section class="home-hero">
+    <div class="posters-bg" id="posters-bg" aria-hidden="true"></div>
+
+    <div class="home-content">
+      <div class="h-kicker"><div class="h-kicker-dot"></div><span class="h-kicker-text">AI-Powered · All OTT Platforms · Global Cinema</span></div>
+      <h1 class="h-title">What Are You<br>In The Mood<br><span class="acc">For Tonight?</span></h1>
+
+      <div class="mood-input-wrap">
+        <input type="text" class="mood-field" id="moodInput" placeholder="Describe your mood…" autocomplete="off" />
+        <button class="mood-submit" id="findBtn" onclick="search()">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polygon points="1,0 12,6 1,12" fill="white"/></svg>
+        </button>
+      </div>
+
+      <div class="mood-pills">
+        <button class="pill" onclick="quickMood(this)">Funny Tonight</button>
+        <button class="pill" onclick="quickMood(this)">Can't Sleep</button>
+        <button class="pill" onclick="quickMood(this)">Need a Good Cry</button>
+        <button class="pill" onclick="quickMood(this)">Date Night</button>
+        <button class="pill" onclick="quickMood(this)">Something Mindblowing</button>
+        <button class="pill" onclick="quickMood(this)">Adrenaline Rush</button>
+        <button class="pill" onclick="quickMood(this)">Family Time</button>
+        <button class="pill" onclick="quickMood(this)">Scary Movie</button>
+        <button class="pill" onclick="quickMood(this)">Desi Vibes</button>
+        <button class="pill" onclick="quickMood(this)">Korean Drama</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Today's Pick -->
+  <section class="todays-pick" id="todays-pick-section">
+    <div class="tp-bg" id="tp-bg"></div>
+    <div class="tp-content">
+      <div class="tp-tag">Today's Pick</div>
+      <div class="tp-title" id="tp-title">Loading<br><em>Today's Rec</em></div>
+      <div class="tp-meta" id="tp-meta"></div>
+      <div class="tp-desc" id="tp-desc"></div>
+      <div class="tp-actions">
+        <button class="btn-o" id="tp-detail-btn">View Details</button>
+        <button class="btn-ghost-sm" id="tp-trailer-btn">Watch Trailer</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="fl">Orange<span>Flick</span></div>
+    <div class="fr">orangeflick.in · AI Cinema Guide · 2026</div>
+  </footer>
+</div>
+
+<!-- ══ RESULTS PAGE ══ -->
+<div id="results-page" class="page">
+  <div id="carousel-section" class="carousel-section">
+    <div id="carousel-slides"></div>
+    <div class="carousel-content" id="carousel-content"></div>
+    <div class="carousel-nav" id="carousel-nav"></div>
+    <div class="carousel-arrows">
+      <button class="c-arrow" onclick="prevSlide()"><svg viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="c-arrow" onclick="nextSlide()"><svg viewBox="0 0 16 16" fill="none"><path d="M6 4L10 8L6 12" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+
+  <div class="catalogue">
+    <div id="movies-section">
+      <div class="cat-head">
+        <div class="cat-title">Movies <em id="movies-mood-label"></em></div>
+        <div class="cat-count" id="movies-count"></div>
+      </div>
+      <div class="movie-grid" id="movies-grid"></div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div id="series-section">
+      <div class="cat-head">
+        <div class="cat-title">TV Series <em id="series-mood-label"></em></div>
+        <div class="cat-count" id="series-count"></div>
+      </div>
+      <div class="movie-grid" id="series-grid"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="fl">Orange<span>Flick</span></div>
+    <div class="fr">orangeflick.in · AI Cinema Guide · 2026</div>
+  </footer>
+</div>
+
+<!-- ══ DETAIL PAGE ══ -->
+<div id="detail-page" class="page">
+  <div id="detail-content"></div>
+  <footer>
+    <div class="fl">Orange<span>Flick</span></div>
+    <div class="fr">orangeflick.in · AI Cinema Guide · 2026</div>
+  </footer>
+</div>
+
+<script>
+const TMDB = '95fbdafeeb5c56b7a64d7d8d5d5b5ca0';
+const IMG  = 'https://image.tmdb.org/t/p/';
+
+/* CURSOR */
+const cur=document.getElementById('cur'),curR=document.getElementById('curR');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+(function t(){cur.style.left=mx+'px';cur.style.top=my+'px';rx+=(mx-rx)*.11;ry+=(my-ry)*.11;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(t)})();
+
+/* PAGE SYSTEM */
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id+'-page').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* MOOD → GENRE MAPPING */
+const MOOD_MAP = {
+  'funny tonight':      {genres:'35',tvGenres:'35',label:'Comedy'},
+  'can\'t sleep':       {genres:'878|53|9648',tvGenres:'10765|9648',label:'Gripping'},
+  'need a good cry':    {genres:'18|10749',tvGenres:'18',label:'Emotional Drama'},
+  'date night':         {genres:'10749|35',tvGenres:'10749|35',label:'Romance'},
+  'something mindblowing':{genres:'878|9648|53',tvGenres:'10765|9648',label:'Mind-Bending'},
+  'adrenaline rush':    {genres:'28|12',tvGenres:'10759',label:'Action & Adventure'},
+  'family time':        {genres:'10751|16|35',tvGenres:'10751|10762',label:'Family'},
+  'scary movie':        {genres:'27|53',tvGenres:'27|9648',label:'Horror & Thriller'},
+  'desi vibes':         {genres:'18|28|35',tvGenres:'18|35',label:'Indian Cinema'},
+  'korean drama':       {genres:'18|10749|53',tvGenres:'18|10749',label:'Korean'},
+};
+
+function getMoodGenres(mood) {
+  const lower = mood.toLowerCase().trim();
+  for (const [key, val] of Object.entries(MOOD_MAP)) {
+    if (lower.includes(key) || key.includes(lower)) return val;
+  }
+  // Keyword fallback
+  if (lower.match(/fun|laugh|comedy|comic/)) return {genres:'35',tvGenres:'35',label:'Comedy'};
+  if (lower.match(/action|fight|thrill|adren/)) return {genres:'28|12',tvGenres:'10759',label:'Action'};
+  if (lower.match(/sad|cry|emotion|drama/)) return {genres:'18',tvGenres:'18',label:'Drama'};
+  if (lower.match(/horror|scare|dark/)) return {genres:'27|53',tvGenres:'27',label:'Horror'};
+  if (lower.match(/roman|love|date/)) return {genres:'10749',tvGenres:'10749',label:'Romance'};
+  if (lower.match(/sci|space|future|mind/)) return {genres:'878|14',tvGenres:'10765',label:'Sci-Fi'};
+  if (lower.match(/family|kids|child/)) return {genres:'10751|16',tvGenres:'10751',label:'Family'};
+  if (lower.match(/myster|crime|thrill|suspense/)) return {genres:'9648|53|80',tvGenres:'9648|80',label:'Thriller'};
+  return {genres:'18|28|35',tvGenres:'18|35',label:'Popular'};
+}
+
+/* PLATFORM LABELS */
+const platformLabels = {
+  'Netflix':         'Netflix',
+  'Prime Video':     'Prime Video',
+  'Amazon Prime Video India': 'Prime Video',
+  'JioCinema':       'JioCinema',
+  'Disney+ Hotstar': 'Hotstar',
+  'Hotstar':         'Hotstar',
+  'SonyLiv':         'SonyLiv',
+  'Apple TV+':       'Apple TV+',
+  'Mubi':            'Mubi',
+};
+
+const watchLinks = {
+  'Netflix':         'https://www.netflix.com/in/search?q=',
+  'Prime Video':     'https://www.primevideo.com/search?phrase=',
+  'Amazon Prime Video India': 'https://www.primevideo.com/search?phrase=',
+  'JioCinema':       'https://www.jiocinema.com/search/',
+  'Disney+ Hotstar': 'https://www.hotstar.com/in/search?q=',
+  'Hotstar':         'https://www.hotstar.com/in/search?q=',
+  'SonyLiv':         'https://www.sonyliv.com/search?keyword=',
+  'Apple TV+':       'https://tv.apple.com/search?term=',
+  'Mubi':            'https://mubi.com/en/in/search?q=',
+};
+
+/* QUICK MOOD PILLS */
+function quickMood(el) {
+  document.getElementById('moodInput').value = el.textContent;
+  search();
+}
+
+/* SEARCH */
+let currentMood = '';
+let heroRecs = [];
+let carouselIndex = 0;
+let carouselTimer = null;
+
+async function search() {
+  const mood = document.getElementById('moodInput').value.trim();
+  if (!mood) { document.getElementById('moodInput').focus(); return; }
+  currentMood = mood;
+
+  showPage('results');
+  const moodData = getMoodGenres(mood);
+
+  // Show loading in carousel
+  document.getElementById('carousel-slides').innerHTML = '';
+  document.getElementById('carousel-content').innerHTML = `
+    <div class="ld-wrap">
+      <div class="ld-big">Finding Your Flicks</div>
+      <div class="ld-bar"><div class="ld-fill"></div></div>
+      <div class="ld-label">AI is curating your top picks…</div>
+    </div>`;
+  document.getElementById('carousel-nav').innerHTML = '';
+
+  // Show shimmer grids
+  showShimmerGrid('movies-grid', 20);
+  showShimmerGrid('series-grid', 20);
+  document.getElementById('movies-mood-label').textContent = '— ' + moodData.label;
+  document.getElementById('series-mood-label').textContent = '— ' + moodData.label;
+
+  // Fire AI + TMDB catalogue in parallel
+  const [aiRecs, moviesData, seriesData] = await Promise.all([
+    fetchAIRecs(mood, moodData),
+    fetchCatalogue('movie', moodData.genres),
+    fetchCatalogue('tv',    moodData.tvGenres),
+  ]);
+
+  // Render hero carousel
+  if (aiRecs && aiRecs.length) {
+    heroRecs = aiRecs;
+    await buildCarousel(aiRecs);
+  }
+
+  // Render catalogues
+  renderGrid('movies-grid', 'movies-count', moviesData, 'movie');
+  renderGrid('series-grid', 'series-count', seriesData, 'tv');
+}
+
+/* AI RECOMMENDATIONS */
+async function fetchAIRecs(mood, moodData) {
+  try {
+    const res = await fetch('/api/recommend', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        mood,
+        platform: 'any OTT platform available in India (Netflix, Prime Video, JioCinema, Hotstar, SonyLiv, Apple TV+, Mubi)',
+        count: 6
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.recommendations || null;
+  } catch { return null; }
+}
+
+/* TMDB CATALOGUE */
+async function fetchCatalogue(type, genreIds) {
+  try {
+    const pages = [1, 2, 3];
+    const results = await Promise.all(pages.map(p =>
+      fetch(`https://api.themoviedb.org/3/discover/${type}?api_key=${TMDB}&with_genres=${genreIds}&sort_by=popularity.desc&vote_count.gte=100&page=${p}&language=en-US`)
+        .then(r => r.json()).then(d => d.results || [])
+    ));
+    return results.flat().filter(m => m.poster_path);
+  } catch { return []; }
+}
+
+/* BUILD CAROUSEL */
+async function buildCarousel(recs) {
+  if (carouselTimer) clearInterval(carouselTimer);
+  carouselIndex = 0;
+
+  // Fetch TMDB data for all recs
+  const tmdbData = await Promise.all(recs.map(r => fetchTMDB(r.title, r.year)));
+
+  const slidesEl   = document.getElementById('carousel-slides');
+  const contentEl  = document.getElementById('carousel-content');
+  const navEl      = document.getElementById('carousel-nav');
+  slidesEl.innerHTML = '';
+  navEl.innerHTML = '';
+
+  recs.forEach((r, i) => {
+    const td = tmdbData[i];
+    const bg = td?.backdrop ? td.backdrop : (td?.poster || '');
+
+    // Slide bg
+    const slide = document.createElement('div');
+    slide.className = 'carousel-slide' + (i === 0 ? ' active' : '');
+    if (bg) slide.style.backgroundImage = `url(${bg})`;
+    else slide.style.background = 'var(--K3)';
+    slide.dataset.index = i;
+    slidesEl.appendChild(slide);
+
+    // Nav dot
+    const dot = document.createElement('div');
+    dot.className = 'cn-dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goSlide(i);
+    navEl.appendChild(dot);
+  });
+
+  // Store for render
+  window._carouselRecs = recs;
+  window._carouselTmdb = tmdbData;
+  renderCarouselContent(0);
+
+  // Auto scroll every 5s
+  carouselTimer = setInterval(() => nextSlide(), 5000);
+}
+
+function renderCarouselContent(i) {
+  const r  = window._carouselRecs[i];
+  const td = window._carouselTmdb[i];
+  if (!r) return;
+
+  document.getElementById('carousel-content').innerHTML = `
+    <div class="cs-tag">AI Pick ${i + 1} of ${window._carouselRecs.length}</div>
+    <div class="cs-num">${String(i+1).padStart(2,'0')} / ${String(window._carouselRecs.length).padStart(2,'0')}</div>
+    <div class="cs-title">${r.title.split(' ').map((w,wi) => wi === r.title.split(' ').length-1 ? `<em>${w}</em>` : w).join(' ')}</div>
+    <div class="cs-meta">${[r.year, r.genre, r.duration].filter(Boolean).join(' · ')} · ${r.platform || ''}</div>
+    <div class="cs-reason">${r.reason || ''}</div>
+    <div class="cs-actions">
+      <button class="btn-o" onclick="openDetail(${i})">
+        <svg width="10" height="10" viewBox="0 0 10 10"><polygon points="1,0 10,5 1,10" fill="currentColor"/></svg>
+        View Details
+      </button>
+      <button class="btn-ghost-sm" onclick="openTrailer(${i})">Watch Trailer</button>
+      <button class="btn-ghost-sm" onclick="shareWA('${r.title.replace(/'/g,"\\'")}','${r.platform||''}','${(r.reason||'').substring(0,100).replace(/'/g,"\\'")}')">Share</button>
+    </div>`;
+}
+
+function goSlide(i) {
+  const slides = document.querySelectorAll('.carousel-slide');
+  const dots   = document.querySelectorAll('.cn-dot');
+  slides.forEach(s => s.classList.remove('active'));
+  dots.forEach(d => d.classList.remove('active'));
+  slides[i]?.classList.add('active');
+  dots[i]?.classList.add('active');
+  carouselIndex = i;
+  renderCarouselContent(i);
+}
+
+function nextSlide() {
+  const total = window._carouselRecs?.length || 1;
+  goSlide((carouselIndex + 1) % total);
+}
+
+function prevSlide() {
+  const total = window._carouselRecs?.length || 1;
+  goSlide((carouselIndex - 1 + total) % total);
+}
+
+/* GRID */
+function showShimmerGrid(id, count) {
+  const g = document.getElementById(id);
+  g.innerHTML = Array(count).fill('<div class="tile-shimmer"></div>').join('');
+}
+
+function renderGrid(gridId, countId, items, type) {
+  const g = document.getElementById(gridId);
+  const c = document.getElementById(countId);
+  if (!items.length) { g.innerHTML = '<div style="padding:2rem;color:var(--DIM);font-family:\'Barlow Condensed\',sans-serif;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase">No results found</div>'; return; }
+  c.textContent = items.length + ' titles';
+  g.innerHTML = items.map((m, i) => {
+    const title = m.title || m.name || '';
+    const year  = (m.release_date || m.first_air_date || '').substring(0,4);
+    const poster = m.poster_path ? `${IMG}w342${m.poster_path}` : '';
+    return `<div class="movie-tile" onclick="openTMDBDetail(${m.id},'${type}','${title.replace(/'/g,"\\'")}')">
+      ${poster
+        ? `<img src="${poster}" alt="${title}" loading="lazy"/>`
+        : `<div class="tile-no-poster"><span>OF</span></div>`}
+      <div class="tile-overlay"></div>
+      <div class="tile-info">
+        <div class="tile-platform">${type === 'movie' ? 'Film' : 'Series'}</div>
+        <div class="tile-title">${title}</div>
+        <div class="tile-year">${year}${m.vote_average ? ' · ★ ' + m.vote_average.toFixed(1) : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* DETAIL PAGE — from AI hero rec */
+async function openDetail(i) {
+  const r  = window._carouselRecs[i];
+  const td = window._carouselTmdb[i];
+  if (!r) return;
+
+  const backdrop = td?.backdrop || td?.poster || '';
+  const trailer  = td?.trailerKey ? `<div class="trailer-frame"><iframe src="https://www.youtube.com/embed/${td.trailerKey}?autoplay=0&rel=0" allow="encrypted-media" allowfullscreen></iframe></div>` : `<div class="no-trailer">No trailer available</div>`;
+  const watchUrl = (watchLinks[r.platform] || 'https://www.google.com/search?q=watch+') + encodeURIComponent(r.title);
+
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-hero">
+      <div class="detail-bg" style="${backdrop ? `background-image:url(${backdrop})` : 'background:var(--K3)'}"></div>
+      <div class="detail-hero-content">
+        <div class="detail-badges">
+          <span class="detail-badge db-platform">${r.platform || 'OTT'}</span>
+          <span class="detail-badge db-type">${r.type || 'Film'}</span>
+          ${r.language ? `<span class="detail-badge db-lang">${r.language}</span>` : ''}
+        </div>
+        <div class="detail-title">${r.title.split(' ').map((w,wi,arr) => wi===arr.length-1?`<em>${w}</em>`:w).join(' ')}</div>
+        <div class="detail-meta">${[r.year, r.genre, r.duration, td?.tmdbRating ? '★ '+td.tmdbRating+'/10' : r.rating ? '★ '+r.rating+'/10' : ''].filter(Boolean).join(' · ')}</div>
+      </div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-left">
+        <button class="btn-back" onclick="showPage('results')">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L5 7L9 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Back to results
+        </button>
+        <div class="detail-section-label">Why OrangeFlick picked this</div>
+        <div class="detail-reason-box"><div class="detail-reason-text">"${r.reason || ''}"</div></div>
+        <div class="detail-section-label">Trailer</div>
+        <div class="trailer-wrap">${trailer}</div>
+      </div>
+      <div class="detail-right">
+        <div class="detail-info-card">
+          <div class="info-row"><span class="info-label">Platform</span><span class="info-val">${r.platform || '—'}</span></div>
+          <div class="info-row"><span class="info-label">Type</span><span class="info-val">${r.type || '—'}</span></div>
+          <div class="info-row"><span class="info-label">Language</span><span class="info-val">${r.language || '—'}</span></div>
+          <div class="info-row"><span class="info-label">Genre</span><span class="info-val">${r.genre || '—'}</span></div>
+          <div class="info-row"><span class="info-label">Duration</span><span class="info-val">${r.duration || '—'}</span></div>
+          <div class="info-row"><span class="info-label">Rating</span><span class="info-val rating">${td?.tmdbRating || r.rating || '—'} / 10</span></div>
+        </div>
+        <button class="btn-watch-big" onclick="window.open('${watchUrl}','_blank')">Watch on ${r.platform || 'OTT'}</button>
+        <button class="btn-share-big" onclick="shareWA('${r.title.replace(/'/g,"\\'")}','${r.platform||''}','${(r.reason||'').substring(0,100).replace(/'/g,"\\'")}')">Share on WhatsApp</button>
+      </div>
+    </div>`;
+
+  showPage('detail');
+}
+
+/* DETAIL — from TMDB grid tile */
+async function openTMDBDetail(tmdbId, type, title) {
+  showPage('detail');
+  document.getElementById('detail-content').innerHTML = `<div class="ld-wrap" style="padding-top:8rem"><div class="ld-big">Loading</div><div class="ld-bar"><div class="ld-fill"></div></div></div>`;
+
+  try {
+    const [details, videos] = await Promise.all([
+      fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}?api_key=${TMDB}&language=en-US`).then(r=>r.json()),
+      fetch(`https://api.themoviedb.org/3/${type}/${tmdbId}/videos?api_key=${TMDB}`).then(r=>r.json()),
+    ]);
+
+    const trailer = videos.results?.find(v => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'));
+    const backdrop = details.backdrop_path ? `${IMG}w1280${details.backdrop_path}` : (details.poster_path ? `${IMG}w780${details.poster_path}` : '');
+    const name  = details.title || details.name || title;
+    const year  = (details.release_date || details.first_air_date || '').substring(0,4);
+    const genres = details.genres?.map(g=>g.name).join(', ') || '';
+    const runtime = details.runtime ? `${Math.floor(details.runtime/60)}h ${details.runtime%60}m` : (details.episode_run_time?.[0] ? `${details.episode_run_time[0]}min/ep` : '');
+    const rating = details.vote_average ? details.vote_average.toFixed(1) : '—';
+    const overview = details.overview || '';
+    const trailerHTML = trailer ? `<div class="trailer-frame"><iframe src="https://www.youtube.com/embed/${trailer.key}?autoplay=0&rel=0" allow="encrypted-media" allowfullscreen></iframe></div>` : `<div class="no-trailer">No trailer available</div>`;
+    const watchUrl = `https://www.google.com/search?q=watch+${encodeURIComponent(name)}+online+India`;
+
+    document.getElementById('detail-content').innerHTML = `
+      <div class="detail-hero">
+        <div class="detail-bg" style="${backdrop ? `background-image:url(${backdrop})` : 'background:var(--K3)'}"></div>
+        <div class="detail-hero-content">
+          <div class="detail-badges">
+            <span class="detail-badge db-type">${type === 'movie' ? 'Film' : 'Series'}</span>
+            ${year ? `<span class="detail-badge db-lang">${year}</span>` : ''}
+          </div>
+          <div class="detail-title">${name.split(' ').map((w,wi,arr) => wi===arr.length-1?`<em>${w}</em>`:w).join(' ')}</div>
+          <div class="detail-meta">${[year, genres, runtime, rating ? '★ '+rating+'/10' : ''].filter(Boolean).join(' · ')}</div>
+        </div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-left">
+          <button class="btn-back" onclick="showPage('results')">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L5 7L9 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Back to results
+          </button>
+          <div class="detail-section-label">Overview</div>
+          <div class="detail-overview">${overview}</div>
+          <div class="detail-section-label">Trailer</div>
+          <div class="trailer-wrap">${trailerHTML}</div>
+        </div>
+        <div class="detail-right">
+          <div class="detail-info-card">
+            <div class="info-row"><span class="info-label">Type</span><span class="info-val">${type === 'movie' ? 'Film' : 'Series'}</span></div>
+            <div class="info-row"><span class="info-label">Year</span><span class="info-val">${year || '—'}</span></div>
+            <div class="info-row"><span class="info-label">Genre</span><span class="info-val">${genres || '—'}</span></div>
+            <div class="info-row"><span class="info-label">Runtime</span><span class="info-val">${runtime || '—'}</span></div>
+            <div class="info-row"><span class="info-label">Rating</span><span class="info-val rating">${rating} / 10</span></div>
+          </div>
+          <button class="btn-watch-big" onclick="window.open('${watchUrl}','_blank')">Find Where to Watch</button>
+          <button class="btn-share-big" onclick="shareWA('${name.replace(/'/g,"\\'")}','','${overview.substring(0,100).replace(/'/g,"\\'")}')">Share on WhatsApp</button>
+        </div>
+      </div>`;
+  } catch(e) {
+    document.getElementById('detail-content').innerHTML = `<div class="err" style="margin:8rem auto">Could not load details. Please try again.</div>`;
+  }
+}
+
+/* TRAILER MODAL (for carousel) */
+function openTrailer(i) {
+  const td = window._carouselTmdb?.[i];
+  const r  = window._carouselRecs?.[i];
+  if (!td?.trailerKey) { alert('No trailer available for this title'); return; }
+  const win = window.open('','_blank');
+  win.document.write(`<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" src="https://www.youtube.com/embed/${td.trailerKey}?autoplay=1" frameborder="0" allowfullscreen></iframe></body></html>`);
+}
+
+/* WHATSAPP SHARE */
+function shareWA(title, platform, reason) {
+  const msg = `🎬 OrangeFlick found me a great watch!\n\n*${title}*${platform ? ' on ' + platform : ''}\n\n"${reason}..."\n\nFind yours → orangeflick.in`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+/* TMDB FETCH */
+async function fetchTMDB(title, year) {
+  try {
+    const q  = encodeURIComponent(title);
+    const yr = year ? `&year=${year}` : '';
+    const res = await fetch(`https://api.themoviedb.org/3/search/multi?query=${q}${yr}&api_key=${TMDB}&language=en-US`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const hit  = data.results?.[0];
+    if (!hit) return null;
+    const mediaType = hit.media_type || 'movie';
+
+    let trailerKey = null;
+    try {
+      const vr = await fetch(`https://api.themoviedb.org/3/${mediaType}/${hit.id}/videos?api_key=${TMDB}`);
+      const vd = await vr.json();
+      const tr = vd.results?.find(v => v.site==='YouTube' && (v.type==='Trailer'||v.type==='Teaser'));
+      trailerKey = tr?.key || null;
+    } catch {}
+
+    return {
+      poster:      hit.poster_path   ? `${IMG}w500${hit.poster_path}`   : null,
+      backdrop:    hit.backdrop_path ? `${IMG}w1280${hit.backdrop_path}` : null,
+      tmdbRating:  hit.vote_average  ? hit.vote_average.toFixed(1) : null,
+      trailerKey,
+    };
+  } catch { return null; }
+}
+
+/* TODAY'S PICK — loads on home page */
+const TODAYS_PICKS = [
+  {title:'Inception',year:'2010',platform:'Netflix',genre:'Sci-Fi, Action',duration:'2h 28m',reason:'A dream-within-a-dream heist that bends your mind and never lets go. Perfect for a night when you want something truly unforgettable.'},
+  {title:'Parasite',year:'2019',platform:'Netflix',genre:'Drama, Thriller',duration:'2h 12m',reason:'Bong Joon-ho\'s Oscar-winning masterpiece. Class warfare never felt this thrilling or this devastating.'},
+  {title:'The Dark Knight',year:'2008',platform:'Prime Video',genre:'Action, Drama',duration:'2h 32m',reason:'Christopher Nolan\'s definitive superhero film. Ledger\'s Joker alone is worth every minute.'},
+  {title:'3 Idiots',year:'2009',platform:'Netflix',genre:'Comedy, Drama',duration:'2h 50m',reason:'The most rewatchable Indian film ever made. Funny, emotional, and genuinely life-affirming.'},
+  {title:'Drishyam',year:'2013',platform:'Prime Video',genre:'Thriller, Drama',duration:'2h 43m',reason:'A perfectly constructed thriller that keeps you guessing until the very end. Malayalam cinema at its finest.'},
+];
+
+async function loadTodaysPick() {
+  const pick = TODAYS_PICKS[new Date().getDate() % TODAYS_PICKS.length];
+  document.getElementById('tp-title').innerHTML = pick.title.split(' ').map((w,i,arr) => i===arr.length-1?`<em>${w}</em>`:w).join('<br>');
+  document.getElementById('tp-meta').textContent = [pick.year, pick.genre, pick.duration, pick.platform].join(' · ');
+  document.getElementById('tp-desc').textContent = pick.reason;
+
+  const td = await fetchTMDB(pick.title, pick.year);
+  if (td?.backdrop) {
+    document.getElementById('tp-bg').style.backgroundImage = `url(${td.backdrop})`;
+  }
+
+  // Store pick + tmdb data globally for the detail button
+  window._todaysPick = pick;
+  window._todaysTmdb = td;
+
+  document.getElementById('tp-detail-btn').onclick = () => {
+    // Build a fake rec object matching the AI rec format
+    const fakeRec = {
+      title:    pick.title,
+      year:     pick.year,
+      platform: pick.platform,
+      genre:    pick.genre,
+      duration: pick.duration,
+      type:     'Film',
+      language: 'English',
+      rating:   td?.tmdbRating || '',
+      reason:   pick.reason,
+    };
+    window._carouselRecs = [fakeRec];
+    window._carouselTmdb = [td];
+    openDetail(0);
+  };
+
+  document.getElementById('tp-trailer-btn').onclick = () => {
+    if (td?.trailerKey) {
+      const win = window.open('','_blank');
+      win.document.write(`<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" src="https://www.youtube.com/embed/${td.trailerKey}?autoplay=1" frameborder="0" allowfullscreen></iframe></body></html>`);
+    } else alert('No trailer available for this title');
+  };
+}
+
+/* KEYBOARD */
+document.getElementById('moodInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') search();
+});
+
+/* FLOATING POSTERS BACKGROUND */
+async function initFloatingPosters() {
+  const container = document.getElementById('posters-bg');
+  if (!container) return;
+
+  try {
+    const pages = await Promise.all([1,2,3].map(p =>
+      fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${TMDB}&language=en-US&page=${p}`)
+        .then(r => r.json()).then(d => d.results || [])
+    ));
+    const movies = pages.flat().filter(m => m.poster_path);
+
+    // Shuffle
+    for (let i = movies.length-1; i > 0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [movies[i],movies[j]] = [movies[j],movies[i]];
+    }
+
+    // slots: [left%, top%, width(px), opacity, rot(deg), drift1, drift2, duration(s), delay(s)]
+    const slots = [
+      [1,   3,  170, .22, -5,  '-20px', '16px', 14, 0],
+      [9,  50, 150, .18,  3,  '-16px', '20px', 18, -4],
+      [4,  75, 190, .20, -4,  '-18px', '12px', 16, -8],
+      [17,  8, 160, .25,  5,  '-22px', '14px', 13, -2],
+      [21, 65, 140, .16, -2,  '-14px', '18px', 20, -6],
+      [28, 82, 175, .20,  4,  '-16px', '12px', 15, -10],
+      [36,  2, 155, .18, -5,  '-18px', '20px', 17, -3],
+      [43, 38, 200, .28,  2,  '-20px', '16px', 12, -7],
+      [51, 72, 160, .20, -3,  '-22px', '10px', 19, -1],
+      [57,  6, 145, .16,  6,  '-14px', '18px', 16, -9],
+      [63, 52, 180, .22, -4,  '-18px', '14px', 14, -5],
+      [69, 80, 155, .18,  3,  '-16px', '20px', 18, -11],
+      [74, 15, 195, .25, -6,  '-20px', '16px', 12, -2],
+      [79, 60, 165, .20,  4,  '-18px', '12px', 16, -8],
+      [84,  2, 150, .16, -2,  '-14px', '18px', 20, -4],
+      [88, 42, 180, .22,  5,  '-20px', '20px', 15, -6],
+      [93, 75, 145, .16, -4,  '-16px', '14px', 17, -12],
+      [12, 92, 160, .18,  3,  '-18px', '16px', 14, -3],
+      [54, 88, 170, .20, -3,  '-20px', '12px', 19, -7],
+      [38, 48, 135, .14,  2,  '-14px', '16px', 22, -5],
+    ];
+
+    slots.forEach(([left, top, width, opacity, rot, d1, d2, dur, delay], i) => {
+      const movie = movies[i % movies.length];
+      if (!movie?.poster_path) return;
+
+      const height = Math.round(width * 1.5);
+      const el = document.createElement('div');
+      el.className = 'poster-float';
+      el.style.cssText = `
+        left:${left}%;top:${top}%;
+        width:${width}px;height:${height}px;
+        opacity:${opacity};
+        --r:${rot}deg;
+        --d1:${d1};--d2:${d2};
+        --dur:${dur}s;
+        --delay:${delay}s;
+      `;
+
+      const img = document.createElement('img');
+      img.alt = movie.title || '';
+      img.loading = 'lazy';
+      img.src = `${IMG}w342${movie.poster_path}`;
+      el.appendChild(img);
+      container.appendChild(el);
+    });
+
+  } catch(e) {
+    console.warn('Could not load floating posters:', e.message);
+  }
+}
+
+/* INIT */
+loadTodaysPick();
+initFloatingPosters();
+</script>
+</body>
+</html>
